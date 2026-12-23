@@ -964,13 +964,14 @@
       btn.disabled = true;
 
       try {
+        window.scrollTo(0, 0);
         const opt = {
-          margin:       [10, 10, 10, 10],
+          margin:       [8, 8, 8, 8],
           filename:     filename,
           image:        { type: 'jpeg', quality: 0.98 },
-          html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
+          html2canvas:  { scale: 2, useCORS: true, letterRendering: true, scrollY: 0, scrollX: 0 },
           jsPDF:        { unit: 'mm', format: 'letter', orientation: 'portrait' },
-          pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
+          pagebreak:    { mode: ['css', 'legacy'] }    
         };
         await html2pdf().set(opt).from(element).save();
       } catch (err) {
