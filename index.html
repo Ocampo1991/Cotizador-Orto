@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Calculadora de Tratamientos - Presupuesto y Esquema de Pagos</title>
+  <!-- Librería para generar y descargar PDF real -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    :root{
+      --gap: 14px;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #0B5ED7;
+      --accent-bg: #EAF4FF;
+      --accent-text: #0B3D91;
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif;
+      line-height: 1.4;
+      margin: 0;
+      background: #f9fafb;
+      color: var(--text);
+    }
+    .wrap{max-width:980px;margin:0 auto;padding:24px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+    .grid-1{display:grid;grid-template-columns:1fr;gap:var(--gap)}
+    .card{
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+      margin-bottom: var(--gap);
+    }
+    label{display:block;font-weight:600;margin-bottom:6px;font-size:14px}
+    input[type=text], input[type=number], select{
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 15px;
+      color: var(--text);
+    }
+    input[disabled], select[disabled]{
+      background: #f3f4f6;
+      color: #6b7280;
+      cursor: not-allowed;
+    }
+    .row{display:flex;gap:var(--gap);align-items:center}
+    .row>*{flex:1}
+    .btn{
+      appearance: none;
+      border: 1px solid #111;
+      background: #111;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 15px;
+      min-height: 44px;
+      transition: opacity .15s;
+    }
+    .btn:hover:not(:disabled){opacity:.88}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+    .btn.alt{background:#fff;color:#111}
+    .btn.pdf{background:#0B5ED7;border-color:#0B5ED7;color:#fff}
+    .btn.print{background:#f3f4f6;border-color:#d1d5db;color:#111}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace}
+    .muted{color:var(--muted)}
+    .small{font-size:12px}
+    .danger{color:#b91c1c;font-weight:700}
+    .hidden{display:none !important}
+    .alert{color:#b91c1c;font-weight:700;margin:0 0 8px}
+
+    /* Header */
+    .cabecera{text-align:center;margin:8px 0 20px}
+    .cabecera h1{font-size:clamp(28px,5vw,44px);margin:8px 0 10px;font-weight:800;letter-spacing:-0.02em}
+    .credenciales{font-size:16px;line-height:1.35;color:#1f2937}
+    .credenciales > div{margin:3px 0}
+    .logos{display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap;margin:16px 0 8px}
+    .logos img{height:clamp(54px,9vw,95px);object-fit:contain}
+
+    /* Reporte formal */
+    .reporte-box{
+      background: #fff;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 22px 28px;
+      margin-top: 16px;
+      color: #000;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.38;
+    }
+    .reporte-banner-img{
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: 112px;
+      display: block;
+      margin: 0 auto 10px;
+    }
+    .reporte-header{
+      border-bottom: 2px solid #111;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .reporte-title{
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+      color: #000;
+      text-align: center;
+    }
+    .reporte-subtitle{
+      font-size: 14.5px;
+      font-weight: 700;
+      margin: 3px 0 8px;
+      color: #1f2937;
+      text-align: center;
+    }
+    .reporte-meta-row{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #374151;
+      gap: 12px;
+    }
+    .reporte-meta-left{ text-align: left; }
+    .reporte-meta-right{ text-align: right; }
+
+    .reporte-paciente{
+      font-size: 14.5px;
+      margin: 8px 0 12px;
+    }
+    .reporte-sec-title{
+      font-size: 14px;
+      font-weight: 700;
+      margin: 12px 0 6px;
+      color: #000;
+    }
+    .reporte-list{
+      margin: 4px 0 8px;
+      padding-left: 20px;
+      font-size: 13px;
+    }
+    .reporte-list li{
+      margin-bottom: 5px;
+    }
+
+    /* Tabla de 3 momentos más ancha para que Cantidad quede en una sola línea */
+    .momentos-table-wrap{
+      display: flex;
+      justify-content: center;
+      margin: 10px 0 10px;
+    }
+    .momentos-table{
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 780px;
+      font-size: 12px;
+    }
+    .momentos-table th, .momentos-table td{
+      border: 1px solid #000;
+      padding: 6px 9px;
+      vertical-align: middle;
+    }
+    .momentos-table th{
+      background: #f3f4f6;
+      font-weight: 700;
+      text-align: center;
+    }
+    .momentos-table td.col-momento{
+      font-weight: 700;
+      width: 90px;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .momentos-table td.col-cantidad{
+      white-space: nowrap;
+      width: auto;
+    }
+
+    .aviso-primer-pago{
+      background: #f8fafc;
+      border-left: 3px solid #111;
+      padding: 7px 11px;
+      margin: 8px 0 10px;
+      font-size: 12.5px;
+      line-height: 1.38;
+    }
+    .acotacion-plazo{
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: #374151;
+    }
+
+    .ortoimplantes-box{
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 3px solid #0B5ED7;
+      padding: 7px 11px;
+      margin: 8px 0 10px;
+      font-size: 12.5px;
+      line-height: 1.38;
+    }
+
+    /* Pie de reporte con Folio */
+    .reporte-footer-folio{
+      margin-top: 16px;
+      padding-top: 8px;
+      border-top: 1px dashed #9ca3af;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #374151;
+    }
+    .folio-pill{
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      color: #111;
+    }
+
+    .checkbox-inline{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 0;
+    }
+    .checkbox-inline input{
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    /* Responsive */
+    @media (max-width: 720px){
+      .wrap{padding:12px}
+      .grid{grid-template-columns:1fr}
+      .row{flex-direction:column;gap:10px}
+      .row>*{width:100%}
+      .reporte-box{padding:16px 14px}
+      .momentos-table-wrap{overflow-x:auto;justify-content:flex-start}
+      .momentos-table{width:100%}
+      .momentos-table td.col-cantidad{white-space:normal}
+      .reporte-meta-row{flex-direction:column;align-items:flex-start;gap:2px}
+      .reporte-meta-right{text-align:left}
+    }
+
+    /* Impresión / Guardar PDF respaldo (optimizado para 1 sola hoja Carta) */
+    @page{
+      size: letter portrait;
+      margin: 10mm 12mm;
+    }
+    @media print{
+      body{background:#fff}
+      .no-print{display:none !important}
+      .wrap{max-width:100%;padding:0;margin:0}
+      .card{border:none;box-shadow:none;padding:0;margin:0}
+      .reporte-box{
+        border:none;
+        padding:0;
+        margin-top:0;
+        page-break-inside: avoid;
+      }
+      .reporte-banner-img{max-height:105px;margin-bottom:8px}
+    }
+  </style>
+
+  <script>
+    // URL de tu Web App de Google Apps Script (termina en /exec)
+    window.WEBAPP_URL = "https://script.google.com/macros/s/AKfycbx4aql2RYBmhz-9hcoNiGblgyeOLUtNMTG-yMkA-m28B9Wxz2fU3nxB8xj_t-PDURw_6g/exec";
+  </script>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Cabecera -->
+    <header class="cabecera no-print">
+      <h1>Calculadora de Tratamientos</h1>
+      <div class="credenciales">
+        <div>◈ Josué Arturo Colín Ocampo ◈</div>
+        <div>❦ Cirujano Dentista UAEMex</div>
+        <div>❦ Especialista en Ortodoncia UAEMex</div>
+        <div>❦ Ortopedia Maxilar</div>
+        <div>❦ Maestro en Ciencias Odontológicas UAEMex</div>
+        <div>❦ Doctorante en Ciencias de la Salud UAEMex</div>
+      </div>
+      <div class="logos">
+        <img src="logo.png" alt="Logo 1" onerror="this.style.display='none'">
+        <img src="logo2.png" alt="Logo 2" onerror="this.style.display='none'">
+      </div>
+    </header>
+
+    <!-- Sección 1: Doctor (dato de control) y Fecha -->
+    <div class="card grid no-print">
+      <div>
+        <label for="doctor-select">Doctor / Consultorio (Dato de control)</label>
+        <select id="doctor-select"></select>
+        <div id="consultorio-nombre-wrap" class="hidden" style="margin-top:10px">
+          <label for="consultorio-nombre-custom">Nombre / Descripción para Consultorio (1145)</label>
+          <input id="consultorio-nombre-custom" type="text" placeholder="Escribe el nombre de la doctora o clínica" autocomplete="off"/>
+        </div>
+        <p class="muted small" style="margin:6px 0 0">Solo se utiliza para el control interno, folio y registro en Sheets.</p>
+      </div>
+      <div>
+        <label>Fecha</label>
+        <div class="row">
+          <input id="fecha-dd" class="mono" type="number" inputmode="numeric" placeholder="DD" min="1" max="31">
+          <input id="fecha-mm" class="mono" type="number" inputmode="numeric" placeholder="MM" min="1" max="12">
+          <input id="fecha-aaaa" class="mono" type="number" inputmode="numeric" placeholder="AAAA" min="1900" max="2100">
+        </div>
+        <p class="muted small" style="margin:6px 0 0">Se autollena con la fecha actual (editable).</p>
+      </div>
+    </div>
+
+    <!-- Sección 2: Datos del Paciente -->
+    <div class="card grid no-print">
+      <div>
+        <label for="nombre-paciente">Nombre del paciente</label>
+        <input id="nombre-paciente" type="text" placeholder="Nombre completo del paciente" autocomplete="off"/>
+      </div>
+      <div>
+        <label for="edad-paciente">Edad del paciente</label>
+        <input id="edad-paciente" type="number" placeholder="Ej. 15" min="0" max="120"/>
+      </div>
+    </div>
+
+    <!-- Sección 3: Tratamiento y Costos Base -->
+    <div class="card no-print">
+      <div class="grid">
+        <div>
+          <label for="tipo">Tipo de Tratamiento</label>
+          <select id="tipo">
+            <option value="ortodoncia">Ortodoncia</option>
+            <option value="ortopedia">Ortopedia Maxilar</option>
+          </select>
+        </div>
+        <div>
+          <label for="opciones">Opciones de Tratamiento</label>
+          <select id="opciones"></select>
+        </div>
+      </div>
+
+      <div style="margin:14px 0 10px">
+        <label class="checkbox-inline">
+          <input id="check-ajuste-manual" type="checkbox"/>
+          <span>Activar ajuste manual del costo base de inicio</span>
+        </label>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label for="costo-inicio-base">Costo de inicio base ($ MXN)</label>
+          <input id="costo-inicio-base" type="number" min="0" step="1" disabled/>
+          <p class="muted small" style="margin:5px 0 0">Costo estándar unificado (editable si activas la casilla).</p>
+        </div>
+        <div>
+          <label for="costo-consulta-base">Costo de consulta base ($ MXN)</label>
+          <input id="costo-consulta-base" type="number" min="0" step="1" placeholder="Ej. 700"/>
+          <p class="muted small" style="margin:5px 0 0">Espacio libre para que definas el costo base de cada cita.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sección 4: Comisiones, Esquema de Pago y Ortoimplantes -->
+    <div class="card no-print">
+      <div class="grid">
+        <div>
+          <label for="comision-inicio">Comisión por Inicio ($ MXN)</label>
+          <input id="comision-inicio" type="number" min="0" step="1" placeholder="Ej. 0 o 2000"/>
+        </div>
+        <div>
+          <label for="comision-mensual">Comisión por Consulta ($ MXN)</label>
+          <input id="comision-mensual" type="number" min="0" step="1" placeholder="Ej. 0 o 200"/>
+        </div>
+      </div>
+
+      <div style="margin-top:14px">
+        <label for="tipo-cobro-select">Esquema de pago del inicio</label>
+        <select id="tipo-cobro-select">
+          <option value="completo">Pago completo (una sola exhibición)</option>
+          <option value="diferido">Pago diferido (3 momentos: 40% / 40% / 20%)</option>
+        </select>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0 12px"/>
+
+      <div>
+        <label class="checkbox-inline">
+          <input id="check-ortoimplantes" type="checkbox"/>
+          <span>¿Requiere ortoimplantes? ($1,600 MXN c/u — independientes del costo inicial)</span>
+        </label>
+        <div id="ortoimplantes-wrap" class="hidden" style="margin-top:10px;max-width:260px">
+          <label for="cant-ortoimplantes">Cantidad de ortoimplantes</label>
+          <input id="cant-ortoimplantes" type="number" min="1" max="20" step="1" value="1"/>
+          <p class="muted small" style="margin:5px 0 0">No se suman al pago inicial ni a los 3 momentos.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sección 5: Acciones -->
+    <div class="card no-print">
+      <p class="alert">⚠ Procedimiento para registrar el tratamiento:</p>
+      <p style="margin:0 0 12px;font-size:14px">
+        <span id="paso1">⬜ Paso 1: Calcular presupuesto</span><br>
+        <span id="paso2">⬜ Paso 2: Generar folio y registrar en Sheets</span>
+      </p>
+      <p id="alerta-recalculo" class="danger hidden" style="margin:0 0 12px;font-size:14px">
+        ⚠ Se modificaron datos. Recalcula antes de generar el folio.
+      </p>
+      <div class="row">
+        <button id="btnCalcular" class="btn" type="button">Calcular Presupuesto</button>
+        <button id="btnGenerarFolio" class="btn alt" type="button" disabled>Generar Folio y Registrar</button>
+        <button id="btnGenerarPDF" class="btn pdf" type="button" disabled>Generar PDF</button>
+        <button id="btnImprimir" class="btn print" type="button" disabled>Imprimir</button>
+      </div>
+    </div>
+
+    <!-- Resultado / Reporte Final Formal -->
+    <div id="resultado"></div>
+  </div>
+
+  <!-- Base de Datos Unificada -->
+  <script type="application/json" id="DB_V7">
+  {
+    "categorias": {
+      "BRAQ_METALICOS": {
+        "nombre": "Braquets Metálicos",
+        "codigo": "MET",
+        "inicio": 7000
+      },
+      "BRAQ_CERAMICOS": {
+        "nombre": "Braquets Cerámicos",
+        "codigo": "CER",
+        "inicio": 10000
+      },
+      "BRAQ_METALICOS_AUTO": {
+        "nombre": "Braquets Metálicos Autoligado",
+        "codigo": "ANM",
+        "inicio": 12000
+      },
+      "BRAQ_CERAMICOS_AUTO": {
+        "nombre": "Braquets Cerámicos Autoligado",
+        "codigo": "AEC",
+        "inicio": 16000
+      },
+      "ORTOPEDIA": {
+        "nombre": "Ortopedia Maxilar",
+        "codigo": "ORT",
+        "inicio": 6000
+      }
+    },
+    "doctores": {
+      "1145": "Consultorio",
+      "1123": "Dra. Fabiola",
+      "1323": "Dra. Viridiana",
+      "1256": "Dra. Rosalba",
+      "9932": "Dra. Cristina",
+      "8865": "Dra. Cinthia",
+      "2526": "Dra. Gaby"
+    },
+    "precio_ortoimplante": 1600
+  }
+  </script>
+
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+    const DB = JSON.parse(document.getElementById('DB_V7').textContent);
+    const $ = sel => document.querySelector(sel);
+
+    const fmtMXN = n => new Intl.NumberFormat('es-MX', {
+      style: 'currency', currency: 'MXN', minimumFractionDigits: 0, maximumFractionDigits: 2
+    }).format(n);
+
+    let LAST_FOLIO = null;
+    let YA_CALCULADO = false;
+
+    // Convertir números a letra (pesos mexicanos)
+    function numeroALetras(num) {
+      const n = Math.floor(Math.abs(Number(num) || 0));
+      const centavos = Math.round((Math.abs(Number(num) || 0) - n) * 100);
+      const unidades = ['', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
+      const especiales = ['diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve'];
+      const decenas = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+      const centenas = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+
+      function seccion(v) {
+        if (v === 0) return '';
+        if (v === 100) return 'cien';
+        let txt = '';
+        if (v >= 100) {
+          txt += centenas[Math.floor(v / 100)] + ' ';
+          v %= 100;
+        }
+        if (v >= 20) {
+          const d = Math.floor(v / 10);
+          const u = v % 10;
+          if (d === 2 && u > 0) {
+            const v20 = ['','veintiún','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+            txt += v20[u];
+          } else {
+            txt += decenas[d] + (u > 0 ? ' y ' + unidades[u] : '');
+          }
+        } else if (v >= 10) {
+          txt += especiales[v - 10];
+        } else if (v > 0) {
+          txt += unidades[v];
+        }
+        return txt.trim();
+      }
+
+      let letras = '';
+      if (n === 0) {
+        letras = 'cero';
+      } else {
+        const miles = Math.floor(n / 1000);
+        const resto = n % 1000;
+        if (miles > 0) {
+          letras += (miles === 1 ? 'mil' : seccion(miles) + ' mil');
+        }
+        if (resto > 0) {
+          letras += (letras ? ' ' : '') + seccion(resto);
+        }
+      }
+
+      letras = letras.charAt(0).toUpperCase() + letras.slice(1);
+      const centStr = String(centavos).padStart(2, '0');
+      return `${letras} pesos ${centStr}/100 M.N.`;
+    }
+
+    function setFechaHoy() {
+      const d = new Date();
+      $('#fecha-dd').value = String(d.getDate()).padStart(2, '0');
+      $('#fecha-mm').value = String(d.getMonth() + 1).padStart(2, '0');
+      $('#fecha-aaaa').value = d.getFullYear();
+    }
+
+    function popularDoctores() {
+      const sel = $('#doctor-select');
+      sel.innerHTML = '';
+      Object.entries(DB.doctores).forEach(([code, nombre]) => {
+        const opt = document.createElement('option');
+        opt.value = code;
+        opt.textContent = `${nombre} (${code})`;
+        sel.appendChild(opt);
+      });
+      toggleConsultorioInput();
+    }
+
+    function toggleConsultorioInput() {
+      const isConsultorio = $('#doctor-select').value === '1145';
+      const wrap = $('#consultorio-nombre-wrap');
+      if (isConsultorio) {
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    function toggleOrtoimplantesInput() {
+      const checked = $('#check-ortoimplantes').checked;
+      const wrap = $('#ortoimplantes-wrap');
+      if (checked) {
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    function actualizarPlaceholderConsulta(tipo) {
+      const input = $('#costo-consulta-base');
+      input.placeholder = (tipo === 'ortopedia') ? 'Ej. 500' : 'Ej. 700';
+    }
+
+    function popularOpciones(tipo) {
+      const sel = $('#opciones');
+      sel.innerHTML = '';
+      const map = {
+        ortodoncia: ['BRAQ_METALICOS', 'BRAQ_CERAMICOS', 'BRAQ_METALICOS_AUTO', 'BRAQ_CERAMICOS_AUTO'],
+        ortopedia: ['ORTOPEDIA']
+      };
+      (map[tipo] || []).forEach(clave => {
+        const opt = document.createElement('option');
+        opt.value = clave;
+        opt.textContent = DB.categorias[clave].nombre;
+        sel.appendChild(opt);
+      });
+      actualizarCostoBaseInicio();
+      actualizarPlaceholderConsulta(tipo);
+    }
+
+    function actualizarCostoBaseInicio() {
+      const clave = $('#opciones').value;
+      const cat = DB.categorias[clave];
+      const input = $('#costo-inicio-base');
+      if (cat && !$('#check-ajuste-manual').checked) {
+        input.value = cat.inicio;
+      }
+    }
+
+    function bloquearFolio() {
+      if (!YA_CALCULADO) return;
+      $('#btnGenerarFolio').disabled = true;
+      $('#btnGenerarPDF').disabled = true;
+      $('#btnImprimir').disabled = true;
+      $('#alerta-recalculo').classList.remove('hidden');
+      $('#paso1').textContent = '⬜ Paso 1: Calcular presupuesto';
+    }
+
+    function calcularMomentos(total, esOrtopedia) {
+      const m1 = Math.round((total * 0.40) / 50) * 50;
+      const m2 = Math.round((total * 0.40) / 50) * 50;
+      const m3 = total - m1 - m2;
+
+      const procedimientos = esOrtopedia
+        ? [
+            'Toma de impresiones y Registro de Mordida',
+            'Ajuste y Colocación de Aparato Superior',
+            'Ajuste y Colocación de Aparato Inferior'
+          ]
+        : [
+            'Adquisición de aditamentos y aparatología',
+            'Colocación de brackets superiores',
+            'Colocación de brackets inferiores'
+          ];
+
+      return [
+        { label: 'MOMENTO 1', monto: m1, proc: procedimientos[0] },
+        { label: 'MOMENTO 2', monto: m2, proc: procedimientos[1] },
+        { label: 'MOMENTO 3', monto: m3, proc: procedimientos[2] }
+      ];
+    }
+
+    function renderReporte({ folio, drCode, drNombre, fecha, paciente, tipo, claveCat, inicioTotal, consultaTotal, esDiferido, requiereOrtoimplantes, cantOrtoimplantes }) {
+      const esOrtopedia = (tipo === 'ortopedia');
+      const subtituloTratamiento = esOrtopedia
+        ? 'Tratamiento de Ortopedia Maxilar'
+        : `Tratamiento de Ortodoncia (${DB.categorias[claveCat].nombre})`;
+      const etiquetaPagoInicial = esOrtopedia
+        ? 'Pago inicial Ortopedia Maxilar'
+        : `Pago inicial Ortodoncia (${DB.categorias[claveCat].nombre})`;
+      const incluyeTexto = esOrtopedia
+        ? 'Incluye valoración clínica, diagnóstico, plan de tratamiento y colocación de aparatología removible.'
+        : 'Incluye valoración clínica, diagnóstico, plan de tratamiento y colocación de aparatología fija.';
+
+      const momentos = calcularMomentos(inicioTotal, esOrtopedia);
+      const tablaMomentosHTML = esDiferido ? `
+        <div class="momentos-table-wrap">
+          <table class="momentos-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Cantidad</th>
+                <th>Procedimiento</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${momentos.map(m => `
+                <tr>
+                  <td class="col-momento">${m.label}</td>
+                  <td class="col-cantidad"><strong>${fmtMXN(m.monto)}</strong> <em>(${numeroALetras(m.monto)})</em></td>
+                  <td>${m.proc}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="aviso-primer-pago">
+          <strong>Importante:</strong> El primer pago (<strong>${fmtMXN(momentos[0].monto)} MXN</strong>) deberá realizarse <strong>previo a la colocación de la aparatología</strong>.
+          <p class="acotacion-plazo"><em>* La colocación de los aparatos y el pago correspondiente se realizan dentro de un lapso de un mes aproximadamente.</em></p>
+        </div>
+      ` : '';
+
+      const precioUnit = DB.precio_ortoimplante || 1600;
+      const subtotalOrtoimplantes = cantOrtoimplantes * precioUnit;
+      const ortoimplantesHTML = (requiereOrtoimplantes && cantOrtoimplantes > 0) ? `
+        <div class="ortoimplantes-box">
+          <strong>Aditamentos adicionales – Ortoimplantes (costo independiente):</strong>
+          Se contemplan <strong>${cantOrtoimplantes} ortoimplante${cantOrtoimplantes > 1 ? 's' : ''}</strong> con un costo de
+          <strong>${fmtMXN(precioUnit)} MXN c/u</strong> (total adicional: <strong>${fmtMXN(subtotalOrtoimplantes)} MXN</strong>,
+          <em>${numeroALetras(subtotalOrtoimplantes)}</em>).
+          Este monto <strong>no está incluido</strong> en el pago inicial ni en el esquema de los 3 momentos, por lo que deberá cubrirse de manera independiente al momento de su colocación.
+        </div>
+      ` : '';
+
+      const notaOrtopediaHTML = esOrtopedia ? `
+        <li>
+          El presente presupuesto incluye únicamente la confección y colocación del <strong>primer aparato ortopédico</strong>; cualquier aparatología subsecuente que el paciente requiera durante la evolución del tratamiento deberá ser cubierta de forma adicional conforme al tabulador vigente.
+        </li>
+      ` : '';
+
+      return `
+        <div class="reporte-box" id="reporte-pdf-area">
+          <img class="reporte-banner-img" src="logo para pdf.png" alt="Encabezado Josué Arturo Colín Ocampo" onerror="this.style.display='none'">
+
+          <div class="reporte-header">
+            <h2 class="reporte-title">Presupuesto y Esquema de Pagos</h2>
+            <div class="reporte-subtitle">${subtituloTratamiento}</div>
+            <div class="reporte-meta-row">
+              <div class="reporte-meta-left"><strong>Control:</strong> ${drNombre} (${drCode})</div>
+              <div class="reporte-meta-right"><strong>Fecha:</strong> ${fecha}</div>
+            </div>
+          </div>
+
+          <p class="reporte-paciente"><strong>Paciente:</strong> ${paciente}</p>
+
+          <h3 class="reporte-sec-title">1. Desglose de Costos</h3>
+          <ul class="reporte-list">
+            <li>
+              <strong>${etiquetaPagoInicial} ${fmtMXN(inicioTotal)} MXN</strong>
+              <em>(${numeroALetras(inicioTotal)})</em>. ${incluyeTexto}
+            </li>
+            <li>
+              <strong>Mensualidad de seguimiento: ${fmtMXN(consultaTotal)} MXN</strong> por cita de control.
+            </li>
+          </ul>
+
+          ${ortoimplantesHTML}
+
+          <h3 class="reporte-sec-title">2. Esquema de Pagos</h3>
+          <ul class="reporte-list">
+            <li>
+              <strong>Pago inicial:</strong> ${
+                esDiferido
+                  ? 'Dividido en <strong>3 momentos</strong> (se describe a continuación) ↓'
+                  : 'Liquidación en <strong>una sola exhibición</strong> previo a la colocación completa de la aparatología.'
+              }
+            </li>
+          </ul>
+
+          ${tablaMomentosHTML}
+
+          <ul class="reporte-list">
+            <li>
+              <strong>Mensualidades:</strong> Una vez cubierto el pago inicial, la consulta de seguimiento se cubrirá invariablemente <strong>en cada sesión mensual asistida</strong>.
+            </li>
+          </ul>
+
+          <h3 class="reporte-sec-title">Notas y Condiciones Generales</h3>
+          <ul class="reporte-list">
+            ${notaOrtopediaHTML}
+            <li>
+              El costo inicial <strong>no incluye</strong> estudios radiográficos/de gabinete, extracciones dentales, profilaxis/limpiezas, tratamientos de operatoria dental ni cirugías.
+            </li>
+            <li>
+              En caso de requerir reposición de aparatos adicionales, brackets despegados o extraviados derivados de pérdida, descuido, fractura o falta de cooperación, el costo deberá ser cubierto en su totalidad por el paciente conforme al tabulador vigente.
+            </li>
+          </ul>
+
+          <div class="reporte-footer-folio">
+            <span>Control interno: ${drNombre} (${drCode}) · ${fecha}</span>
+            <span class="folio-pill">Folio: ${folio ? folio : 'Pendiente de generar'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function obtenerDatosFormulario() {
+      const drCode = $('#doctor-select').value;
+      const customNombre = $('#consultorio-nombre-custom').value.trim();
+      const drNombre = (drCode === '1145' && customNombre)
+        ? customNombre
+        : (DB.doctores[drCode] || '');
+
+      const dd = String($('#fecha-dd').value || '').padStart(2, '0').slice(-2);
+      const mm = String($('#fecha-mm').value || '').padStart(2, '0').slice(-2);
+      const aaaa = String($('#fecha-aaaa').value || '').padStart(4, '0');
+      const fecha = `${dd}-${mm}-${aaaa}`;
+      const yyyymmdd = `${aaaa}${mm}${dd}`;
+
+      const paciente = $('#nombre-paciente').value.trim();
+      const edad = $('#edad-paciente').value.trim();
+      const tipo = $('#tipo').value;
+      const claveCat = $('#opciones').value;
+      const tipoCobro = $('#tipo-cobro-select').value;
+      const esDiferido = (tipoCobro === 'diferido');
+
+      const inicioBase = parseFloat($('#costo-inicio-base').value || '0');
+      const consultaBaseStr = $('#costo-consulta-base').value.trim();
+      const comInicio = parseFloat($('#comision-inicio').value || '0');
+      const comConsulta = parseFloat($('#comision-mensual').value || '0');
+
+      const requiereOrtoimplantes = $('#check-ortoimplantes').checked;
+      const cantOrtoimplantes = requiereOrtoimplantes ? Math.max(1, parseInt($('#cant-ortoimplantes').value || '1', 10)) : 0;
+
+      return {
+        drCode, drNombre, fecha, yyyymmdd, paciente, edad, tipo, claveCat,
+        tipoCobro, esDiferido, inicioBase, consultaBaseStr, comInicio, comConsulta,
+        requiereOrtoimplantes, cantOrtoimplantes
+      };
+    }
+
+    function calcular() {
+      const d = obtenerDatosFormulario();
+      if (!d.paciente) {
+        alert('Ingresa el nombre del paciente antes de calcular.');
+        $('#nombre-paciente').focus();
+        return;
+      }
+      if (d.consultaBaseStr === '') {
+        alert('Ingresa el costo de consulta base antes de calcular.');
+        $('#costo-consulta-base').focus();
+        return;
+      }
+
+      const consultaBase = parseFloat(d.consultaBaseStr);
+      const inicioTotal = d.inicioBase + d.comInicio;
+      const consultaTotal = consultaBase + d.comConsulta;
+
+      $('#resultado').innerHTML = renderReporte({
+        folio: LAST_FOLIO,
+        drCode: d.drCode,
+        drNombre: d.drNombre,
+        fecha: d.fecha,
+        paciente: d.paciente,
+        tipo: d.tipo,
+        claveCat: d.claveCat,
+        inicioTotal,
+        consultaTotal,
+        esDiferido: d.esDiferido,
+        requiereOrtoimplantes: d.requiereOrtoimplantes,
+        cantOrtoimplantes: d.cantOrtoimplantes
+      });
+
+      $('#btnGenerarFolio').disabled = false;
+      $('#btnGenerarPDF').disabled = false;
+      $('#btnImprimir').disabled = false;
+      $('#alerta-recalculo').classList.add('hidden');
+      $('#paso1').textContent = '✔ Paso 1: Calcular presupuesto';
+      YA_CALCULADO = true;
+    }
+
+    async function enviarASheets(payload) {
+      const WEBAPP_URL = (typeof window !== 'undefined' && window.WEBAPP_URL) ? window.WEBAPP_URL : '';
+      if (!WEBAPP_URL) return false;
+      try {
+        const resp = await fetch(WEBAPP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (resp.ok) {
+          alert(`Folio ${payload.folio} generado y enviado correctamente.`);
+          return true;
+        }
+        return false;
+      } catch (err) {
+        try {
+          await fetch(WEBAPP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          alert(`Folio ${payload.folio} generado y enviado.`);
+        } catch (_) {}
+        return false;
+      }
+    }
+
+    function generarYMostrarFolio() {
+      if (!confirm('¿Confirmar registro del tratamiento y envío de folio?')) return;
+
+      const d = obtenerDatosFormulario();
+      const consultaBase = parseFloat(d.consultaBaseStr || '0');
+      const inicioTotal = d.inicioBase + d.comInicio;
+      const consultaTotal = consultaBase + d.comConsulta;
+
+      const parts = d.paciente.split(/\s+/).filter(Boolean);
+      const initials = parts.length >= 2
+        ? (parts[0][0] + parts[1][0]).toUpperCase()
+        : ((parts[0]?.[0] || 'N') + (parts[0]?.[1] || 'N')).toUpperCase();
+      const nameLen = d.paciente.replace(/\s+/g, '').length || 0;
+      const codTrat = DB.categorias[d.claveCat].codigo;
+      const codPago = d.esDiferido ? 'D3M' : 'C';
+
+      const folio = `ORTO-${d.yyyymmdd}-${d.drCode}-${initials}-${nameLen}-${codTrat}-${codPago}`;
+      LAST_FOLIO = folio;
+
+      $('#resultado').innerHTML = renderReporte({
+        folio: LAST_FOLIO,
+        drCode: d.drCode,
+        drNombre: d.drNombre,
+        fecha: d.fecha,
+        paciente: d.paciente,
+        tipo: d.tipo,
+        claveCat: d.claveCat,
+        inicioTotal,
+        consultaTotal,
+        esDiferido: d.esDiferido,
+        requiereOrtoimplantes: d.requiereOrtoimplantes,
+        cantOrtoimplantes: d.cantOrtoimplantes
+      });
+
+      $('#paso2').textContent = '✔ Paso 2: Folio generado y registrado';
+
+      const momentos = d.esDiferido ? calcularMomentos(inicioTotal, d.tipo === 'ortopedia') : [];
+      const payload = {
+        folio,
+        doctor_code: d.drCode,
+        doctor_name: d.drNombre,
+        categoria_clave: d.claveCat,
+        categoria_texto: DB.categorias[d.claveCat].nombre,
+        inicio_base: d.inicioBase,
+        consulta_base: consultaBase,
+        comision_inicio: d.comInicio,
+        comision_consulta: d.comConsulta,
+        inicio_total: inicioTotal,
+        tipo_cobro: d.tipoCobro,
+        cuotas_diferido: d.esDiferido ? 3 : 0,
+        paciente: d.paciente,
+        edad: d.edad,
+        fecha: d.fecha,
+        minimo_inicio: d.esDiferido ? momentos[0].monto : '',
+        pago_mes_1: d.esDiferido ? momentos[0].monto : '',
+        pago_mes_2: d.esDiferido ? momentos[1].monto : '',
+        pago_mes_3: d.esDiferido ? momentos[2].monto : '',
+        pago_mensual_desde_mescompleto: consultaTotal,
+        ortoimplantes_cant: d.cantOrtoimplantes,
+        ortoimplantes_total: d.cantOrtoimplantes * (DB.precio_ortoimplante || 1600),
+        timestamp: new Date().toISOString()
+      };
+
+      enviarASheets(payload);
+    }
+
+    async function generarPDF() {
+      const element = document.getElementById('reporte-pdf-area');
+      if (!element) {
+        alert('Primero calcula el presupuesto antes de generar el PDF.');
+        return;
+      }
+
+      if (typeof html2pdf === 'undefined') {
+        alert('No se pudo cargar el generador de PDF (revisa tu conexión a internet). Se abrirá la ventana de impresión como respaldo.');
+        window.print();
+        return;
+      }
+
+      const d = obtenerDatosFormulario();
+      const safePaciente = (d.paciente || 'Paciente')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const safeFolio = LAST_FOLIO ? `_${LAST_FOLIO}` : '';
+      const filename = `Presupuesto_${safePaciente}${safeFolio}.pdf`;
+
+      const btn = $('#btnGenerarPDF');
+      const originalText = btn.textContent;
+      btn.textContent = 'Generando PDF...';
+      btn.disabled = true;
+
+      // 1. Clonar el reporte en un contenedor limpio fijo en (0,0) para evitar hojas en blanco por scroll
+      const clone = element.cloneNode(true);
+      clone.style.margin = '0';
+      clone.style.border = 'none';
+      clone.style.boxShadow = 'none';
+      clone.style.background = '#ffffff';
+      clone.style.width = '760px';
+
+      const wrapper = document.createElement('div');
+      wrapper.style.position = 'fixed';
+      wrapper.style.top = '0';
+      wrapper.style.left = '0';
+      wrapper.style.zIndex = '99999';
+      wrapper.style.background = '#ffffff';
+      wrapper.style.padding = '0';
+      wrapper.style.width = '760px';
+      wrapper.appendChild(clone);
+      document.body.appendChild(wrapper);
+
+      // Esperar un instante para que el navegador pinte el clon y cargue la imagen
+      await new Promise(r => setTimeout(r, 150));
+
+      // Convertir el PNG a un <canvas> nativo y luego a DataURL con su proporción exacta.
+      // Así html2canvas recibe una imagen pre-renderizada y es imposible que la deforme.
+      const origImg = element.querySelector('.reporte-banner-img');
+      const cloneImg = clone.querySelector('.reporte-banner-img');
+      if (origImg && cloneImg && origImg.naturalWidth > 0 && origImg.naturalHeight > 0) {
+        try {
+          const maxW = 704; // ancho útil dentro del reporte de 760px
+          const maxH = 112; // alto máximo deseado
+          const ratio = Math.min(maxW / origImg.naturalWidth, maxH / origImg.naturalHeight);
+          const drawW = Math.round(origImg.naturalWidth * ratio);
+          const drawH = Math.round(origImg.naturalHeight * ratio);
+
+          const c = document.createElement('canvas');
+          const dpr = 2; // alta nitidez para PDF
+          c.width = drawW * dpr;
+          c.height = drawH * dpr;
+          const ctx = c.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.drawImage(origImg, 0, 0, drawW, drawH);
+
+          cloneImg.src = c.toDataURL('image/png');
+          cloneImg.removeAttribute('width');
+          cloneImg.removeAttribute('height');
+          cloneImg.style.cssText = `display:block; margin:0 auto 10px; width:${drawW}px; height:${drawH}px;`;
+        } catch (imgErr) {
+          console.warn('No se pudo pre-renderizar el PNG:', imgErr);
+        }
+      }
+
+      try {
+        const opt = {
+          margin:       [8, 8, 8, 8],
+          filename:     filename,
+          image:        { type: 'jpeg', quality: 0.98 },
+          html2canvas:  {
+            scale: 2,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: '#ffffff',
+            width: 760,
+            windowWidth: 760
+          },
+          jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' }
+        };
+        await html2pdf().set(opt).from(clone).save();
+      } catch (err) {
+        console.error('Error al generar PDF:', err);
+        alert('Ocurrió un detalle al generar el PDF. Se abrirá la ventana de impresión como respaldo.');
+        window.print();
+      } finally {
+        document.body.removeChild(wrapper);
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    // Inicialización
+    setFechaHoy();
+    popularDoctores();
+    popularOpciones('ortodoncia');
+    toggleOrtoimplantesInput();
+
+    // Eventos
+    $('#doctor-select').addEventListener('change', () => {
+      toggleConsultorioInput();
+      bloquearFolio();
+    });
+    $('#tipo').addEventListener('change', e => {
+      popularOpciones(e.target.value);
+      bloquearFolio();
+    });
+    $('#opciones').addEventListener('change', () => {
+      actualizarCostoBaseInicio();
+      bloquearFolio();
+    });
+    $('#check-ajuste-manual').addEventListener('change', e => {
+      const input = $('#costo-inicio-base');
+      input.disabled = !e.target.checked;
+      if (!e.target.checked) actualizarCostoBaseInicio();
+      bloquearFolio();
+    });
+    $('#check-ortoimplantes').addEventListener('change', () => {
+      toggleOrtoimplantesInput();
+      bloquearFolio();
+    });
+    $('#btnCalcular').addEventListener('click', calcular);
+    $('#btnGenerarFolio').addEventListener('click', generarYMostrarFolio);
+    $('#btnGenerarPDF').addEventListener('click', generarPDF);
+    $('#btnImprimir').addEventListener('click', () => window.print());
+
+    [
+      '#consultorio-nombre-custom', '#fecha-dd', '#fecha-mm', '#fecha-aaaa',
+      '#nombre-paciente', '#edad-paciente', '#costo-inicio-base',
+      '#costo-consulta-base', '#comision-inicio', '#comision-mensual',
+      '#tipo-cobro-select', '#cant-ortoimplantes'
+    ].forEach(sel => {
+      const el = $(sel);
+      if (el) {
+        el.addEventListener('input', bloquearFolio);
+        el.addEventListener('change', bloquearFolio);
+      }
+    });
+  });
+  </script>
+</body>
+</html>
